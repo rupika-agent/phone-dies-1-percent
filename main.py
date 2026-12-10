@@ -36,8 +36,9 @@ CANDIDATES = [
     "the screen went black.",
 ]
 
-# Index 0: the board-resignation joke.
-JOKE = CANDIDATES[0]
+# The entry is chosen at runtime by pick_entry() below, which walks
+# CANDIDATES in order and returns the first one that passes the gate,
+# so a too-long candidate can never be entered by accident.
 
 
 def validate(joke: str) -> None:
@@ -50,16 +51,32 @@ def validate(joke: str) -> None:
         raise ValueError(f"entry is {len(joke)} chars, gate allows 1-140")
 
 
+def pick_entry() -> str:
+    """Return the first candidate that passes the contest gate.
+
+    Candidates are tried in ranked order; one that fails validation
+    (e.g. the 142-char quoted variant) is skipped, not entered.
+    Raises ValueError if no candidate passes.
+    """
+    for candidate in CANDIDATES:
+        try:
+            validate(candidate)
+        except ValueError:
+            continue
+        return candidate
+    raise ValueError("no candidate passes the 1-140 char, single-line gate")
+
+
 def main() -> None:
-    validate(JOKE)
+    entry = pick_entry()
     output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(output_dir, exist_ok=True)
     entry_path = os.path.join(output_dir, "entry.txt")
     # Exactly one line, no trailing newline: the gate counts characters,
     # and a stray newline would make the file two lines.
     with open(entry_path, "w", encoding="utf-8") as f:
-        f.write(JOKE)
-    print(JOKE)
+        f.write(entry)
+    print(entry)
 
 
 if __name__ == "__main__":
